@@ -1,0 +1,751 @@
+{% extends "base.html" %}
+
+{% block title %}{{ get_translation('register') }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .register-container {
+        min-height: calc(100vh - 200px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 0;
+    }
+    
+    .register-card {
+        width: 100%;
+        max-width: 520px;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(25px);
+        border-radius: 28px;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        padding: 3.5rem 3rem;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        animation: slideInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .register-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color), var(--accent-color));
+    }
+    
+    .register-card::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(118, 75, 162, 0.1) 0%, transparent 70%);
+        animation: rotate 20s linear infinite reverse;
+        z-index: 0;
+    }
+    
+    .register-content {
+        position: relative;
+        z-index: 1;
+    }
+    
+    .register-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+    
+    .register-header .icon {
+        width: 90px;
+        height: 90px;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 2rem;
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        animation: bounceIn 1.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        position: relative;
+    }
+    
+    .register-header .icon::after {
+        content: '';
+        position: absolute;
+        top: -5px;
+        left: -5px;
+        right: -5px;
+        bottom: -5px;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        border-radius: 50%;
+        z-index: -1;
+        opacity: 0.3;
+        animation: pulse 2s infinite;
+    }
+    
+    .register-header .icon i {
+        font-size: 2.5rem;
+        color: white;
+        animation: bounce 2s ease-in-out infinite;
+    }
+    
+    .register-header h2 {
+        color: var(--text-primary);
+        font-weight: 800;
+        margin-bottom: 0.75rem;
+        font-size: 2rem;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .register-header p {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+        margin: 0;
+        font-weight: 500;
+    }
+    
+    .form-group {
+        margin-bottom: 2rem;
+        position: relative;
+    }
+    
+    .form-label {
+        color: var(--text-primary);
+        font-weight: 600;
+        margin-bottom: 1rem;
+        display: block;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .input-group {
+        position: relative;
+    }
+    
+    .input-group .form-control {
+        border-radius: 16px;
+        border: 2px solid var(--border-color);
+        padding: 1.125rem 1.25rem 1.125rem 3rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        background: rgba(255, 255, 255, 0.9);
+        font-size: 1.05rem;
+        font-weight: 500;
+        width: 100%;
+    }
+    
+    .input-group .form-control:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+        background: white;
+        transform: translateY(-2px);
+    }
+    
+    .input-group .input-icon {
+        position: absolute;
+        left: 1.25rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+        width: 1.5rem;
+        text-align: center;
+        z-index: 2;
+        transition: all 0.3s ease;
+        pointer-events: none; /* 防止图标干扰输入框点击 */
+    }
+    
+    .input-group .form-control:focus + .input-icon {
+        color: var(--primary-color);
+        transform: translateY(-50%) scale(1.1);
+    }
+    
+    .password-strength {
+        margin-top: 1rem;
+        padding: 1rem;
+        background: rgba(255, 255, 255, 0.8);
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+    }
+    
+    .strength-label {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--text-primary);
+    }
+    
+    .strength-bar {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--border-color);
+        margin: 0.5rem 0;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .strength-fill {
+        height: 100%;
+        transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        border-radius: 3px;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .strength-fill::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+        animation: shimmer 2s infinite;
+    }
+    
+    .strength-weak { 
+        background: linear-gradient(135deg, var(--danger-color), #dc2626); 
+        width: 25%; 
+    }
+    .strength-fair { 
+        background: linear-gradient(135deg, var(--warning-color), #d97706); 
+        width: 50%; 
+    }
+    .strength-good { 
+        background: linear-gradient(135deg, var(--info-color), #2563eb); 
+        width: 75%; 
+    }
+    .strength-strong { 
+        background: linear-gradient(135deg, var(--success-color), #059669); 
+        width: 100%; 
+    }
+    
+    .strength-text {
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-top: 0.25rem;
+    }
+    
+    .strength-weak + .strength-text { color: var(--danger-color); }
+    .strength-fair + .strength-text { color: var(--warning-color); }
+    .strength-good + .strength-text { color: var(--info-color); }
+    .strength-strong + .strength-text { color: var(--success-color); }
+    
+    .password-match {
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .password-match.valid {
+        color: var(--success-color);
+    }
+    
+    .password-match.invalid {
+        color: var(--danger-color);
+    }
+    
+    .terms-checkbox {
+        margin: 2rem 0;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+        border-radius: 16px;
+        border: 2px solid rgba(102, 126, 234, 0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .terms-checkbox:hover {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+        border-color: rgba(102, 126, 234, 0.2);
+    }
+    
+    .form-check-input {
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 6px;
+        border: 2px solid var(--border-color);
+        transition: all 0.3s ease;
+    }
+    
+    .form-check-input:checked {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+    }
+    
+    .form-check-label {
+        font-weight: 500;
+        color: var(--text-primary);
+        margin-left: 0.75rem;
+    }
+    
+    .btn-register {
+        width: 100%;
+        padding: 1.25rem;
+        border-radius: 16px;
+        font-weight: 700;
+        font-size: 1.2rem;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        border: none;
+        color: white;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        margin-top: 1.5rem;
+        box-shadow: var(--shadow-lg);
+        letter-spacing: 0.5px;
+    }
+    
+    .btn-register::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+        transition: left 0.8s ease;
+    }
+    
+    .btn-register:hover::before {
+        left: 100%;
+    }
+    
+    .btn-register:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 40px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-register:active {
+        transform: translateY(-2px);
+    }
+    
+    .login-link {
+        text-align: center;
+        margin-top: 3rem;
+        padding-top: 2rem;
+        border-top: 2px solid var(--border-color);
+    }
+    
+    .login-link p {
+        color: var(--text-secondary);
+        margin-bottom: 1rem;
+        font-size: 1rem;
+        font-weight: 500;
+    }
+    
+    .login-link a {
+        color: var(--primary-color);
+        text-decoration: none;
+        font-weight: 700;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        display: inline-block;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+        border: 2px solid transparent;
+    }
+    
+    .login-link a:hover {
+        color: var(--primary-color);
+        transform: translateX(5px);
+    }
+    
+    /* 社交媒體登錄樣式 */
+    .social-login {
+        text-align: center;
+        margin: 2rem 0;
+    }
+    
+    .social-login p {
+        color: var(--text-secondary);
+        margin-bottom: 1.5rem;
+        font-size: 0.9rem;
+        position: relative;
+    }
+    
+    .social-login p::before,
+    .social-login p::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 30%;
+        height: 1px;
+        background: var(--border-color);
+    }
+    
+    .social-login p::before {
+        left: 0;
+    }
+    
+    .social-login p::after {
+        right: 0;
+    }
+    
+    .social-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .social-btn {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: #666;
+        border: 2px solid #e0e0e0;
+        background: white;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .social-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+        transition: left 0.5s;
+    }
+    
+    .social-btn:hover::before {
+        left: 100%;
+    }
+    
+    .social-btn:hover {
+        transform: translateY(-3px) scale(1.05);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    }
+    
+    .social-btn:active {
+        transform: translateY(-1px) scale(0.98);
+    }
+    
+    .social-btn.google:hover {
+        color: #db4437;
+        border-color: #db4437;
+        background: linear-gradient(135deg, #fff, #f8f9fa);
+    }
+    
+    .social-btn.facebook:hover {
+        color: #4267B2;
+        border-color: #4267B2;
+        background: linear-gradient(135deg, #fff, #f0f2f5);
+    }
+    
+    .social-btn.twitter:hover {
+        color: #1da1f2;
+        border-color: #1da1f2;
+        background: linear-gradient(135deg, #fff, #f7f9fa);
+    }
+    
+    /* 動畫效果 */
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(60px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @keyframes bounceIn {
+        0% {
+            opacity: 0;
+            transform: scale(0.3);
+        }
+        50% {
+            opacity: 1;
+            transform: scale(1.05);
+        }
+        70% {
+            transform: scale(0.9);
+        }
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    
+    @keyframes pulse {
+        0% {
+            transform: scale(1);
+            opacity: 0.3;
+        }
+        50% {
+            transform: scale(1.1);
+            opacity: 0.1;
+        }
+        100% {
+            transform: scale(1);
+            opacity: 0.3;
+        }
+    }
+    
+    @keyframes bounce {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.1);
+        }
+    }
+    
+    @keyframes rotate {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    
+    @keyframes shimmer {
+        0% {
+            left: -100%;
+        }
+        100% {
+            left: 100%;
+        }
+    }
+    
+    /* 響應式設計 */
+    @media (max-width: 768px) {
+        .register-card {
+            margin: 1rem;
+            padding: 2.5rem 2rem;
+            border-radius: 20px;
+        }
+        
+        .register-header .icon {
+            width: 70px;
+            height: 70px;
+        }
+        
+        .register-header .icon i {
+            font-size: 2rem;
+        }
+        
+        .register-header h2 {
+            font-size: 1.75rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="register-container">
+    <div class="register-card">
+        <div class="register-content">
+            <div class="register-header">
+                <div class="icon">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <h2>{{ get_translation('register') }}</h2>
+                <p>{{ get_translation('create_account') }}</p>
+            </div>
+            
+            <form method="POST" action="{{ url_for('register') }}" id="registerForm">
+                <div class="form-group">
+                        <label for="username" class="form-label">{{ get_translation('username') }}</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="username" name="username" required>
+                        <i class="fas fa-user input-icon"></i>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                        <label for="email" class="form-label">{{ get_translation('email') }}</label>
+                    <div class="input-group">
+                        <input type="email" class="form-control" id="email" name="email" required>
+                        <i class="fas fa-envelope input-icon"></i>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                        <label for="password" class="form-label">{{ get_translation('password') }}</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <i class="fas fa-lock input-icon"></i>
+                    </div>
+                    <div class="password-strength" id="passwordStrength" style="display: none;">
+                        <div class="strength-label">密碼強度</div>
+                        <div class="strength-bar">
+                            <div class="strength-fill" id="strengthFill"></div>
+                        </div>
+                        <div class="strength-text" id="strengthText"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                        <label for="confirm_password" class="form-label">{{ get_translation('confirm_password') }}</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                        <i class="fas fa-lock input-icon"></i>
+                    </div>
+                    <div class="password-match" id="passwordMatch" style="display: none;">
+                        <i class="fas fa-check-circle"></i>
+                        <span id="matchText"></span>
+                    </div>
+                </div>
+                
+                <div class="terms-checkbox">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="terms" name="terms" required>
+                        <label class="form-check-label" for="terms">
+                            {{ get_translation('agree_terms') }}
+                        </label>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-register">
+                    <i class="fas fa-user-plus me-2"></i>
+                    {{ get_translation('register') }}
+                </button>
+                </form>
+            
+            <div class="social-login">
+                <p>{{ get_translation('or_register_with') }}</p>
+                <div class="social-buttons">
+                    <a href="https://accounts.google.com/signin" target="_blank" class="social-btn google" title="使用Google註冊">
+                        <i class="fab fa-google"></i>
+                    </a>
+                    <a href="https://www.facebook.com/signup" target="_blank" class="social-btn facebook" title="使用Facebook註冊">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="https://twitter.com/i/flow/signup" target="_blank" class="social-btn twitter" title="使用Twitter註冊">
+                        <i class="fab fa-twitter"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="login-link">
+                <p>{{ get_translation('already_have_account') }}</p>
+                <a href="{{ url_for('login') }}">
+                    <i class="fas fa-sign-in-alt me-2"></i>
+                    {{ get_translation('login') }}
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirm_password');
+    const passwordStrength = document.getElementById('passwordStrength');
+    const strengthFill = document.getElementById('strengthFill');
+    const strengthText = document.getElementById('strengthText');
+    const passwordMatch = document.getElementById('passwordMatch');
+    const matchText = document.getElementById('matchText');
+    const socialButtons = document.querySelectorAll('.social-btn');
+    
+    // 密碼強度檢查
+    password.addEventListener('input', function() {
+        const value = this.value;
+        let strength = 0;
+        let text = '';
+        
+        if (value.length > 0) {
+            passwordStrength.style.display = 'block';
+            
+            if (value.length >= 8) strength++;
+            if (/[a-z]/.test(value)) strength++;
+            if (/[A-Z]/.test(value)) strength++;
+            if (/[0-9]/.test(value)) strength++;
+            if (/[^A-Za-z0-9]/.test(value)) strength++;
+            
+            switch(strength) {
+                case 0:
+                case 1:
+                    strengthFill.className = 'strength-fill strength-weak';
+                    text = '很弱';
+                    break;
+                case 2:
+                    strengthFill.className = 'strength-fill strength-fair';
+                    text = '一般';
+                    break;
+                case 3:
+                    strengthFill.className = 'strength-fill strength-good';
+                    text = '良好';
+                    break;
+                case 4:
+                case 5:
+                    strengthFill.className = 'strength-fill strength-strong';
+                    text = '很強';
+                    break;
+            }
+            
+            strengthText.textContent = text;
+        } else {
+            passwordStrength.style.display = 'none';
+        }
+    });
+    
+    // 密碼匹配檢查
+    function checkPasswordMatch() {
+        if (confirmPassword.value.length > 0) {
+            passwordMatch.style.display = 'flex';
+            if (password.value === confirmPassword.value) {
+                passwordMatch.className = 'password-match valid';
+                matchText.textContent = '密碼匹配';
+            } else {
+                passwordMatch.className = 'password-match invalid';
+                matchText.textContent = '密碼不匹配';
+            }
+        } else {
+            passwordMatch.style.display = 'none';
+        }
+    }
+    
+    password.addEventListener('input', checkPasswordMatch);
+    confirmPassword.addEventListener('input', checkPasswordMatch);
+    
+    // 社交媒體按鈕效果
+    socialButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            // 添加點擊動畫效果
+            this.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                this.style.transform = 'scale(1)';
+            }, 150);
+            
+            // 顯示提示信息
+            const platform = this.classList.contains('google') ? 'Google' : 
+                           this.classList.contains('facebook') ? 'Facebook' : 'Twitter';
+            console.log(`正在跳轉到${platform}註冊頁面...`);
+        });
+        
+        // 懸停效果
+        button.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-3px) scale(1.05)';
+        });
+        
+        button.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0) scale(1)';
+        });
+    });
+});
+</script>
+{% endblock %} 

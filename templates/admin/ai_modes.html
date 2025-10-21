@@ -1,0 +1,340 @@
+{% extends "admin/dashboard.html" %}
+
+{% block extra_css %}
+<style>
+    .modes-container {
+        padding: 2rem;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+    
+    .mode-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: 1px solid #e2e8f0;
+    }
+    
+    .mode-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .mode-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 1rem;
+        font-size: 1.5rem;
+    }
+    
+    .normal-mode .mode-icon {
+        background: #dbeafe;
+        color: #3b82f6;
+    }
+    
+    .rag-mode .mode-icon {
+        background: #dcfce7;
+        color: #22c55e;
+    }
+    
+    .mode-title {
+        flex: 1;
+    }
+    
+    .mode-title h2 {
+        margin: 0 0 0.5rem 0;
+        color: #1e293b;
+    }
+    
+    .mode-title p {
+        margin: 0;
+        color: #64748b;
+    }
+    
+    .mode-features {
+        margin: 1.5rem 0;
+    }
+    
+    .feature-list {
+        list-style-type: none;
+        padding: 0;
+    }
+    
+    .feature-list li {
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f1f5f9;
+        display: flex;
+        align-items: flex-start;
+    }
+    
+    .feature-list li:last-child {
+        border-bottom: none;
+    }
+    
+    .feature-icon {
+        margin-right: 1rem;
+        color: #94a3b8;
+        font-size: 1.2rem;
+        width: 24px;
+        text-align: center;
+    }
+    
+    .feature-text h4 {
+        margin: 0 0 0.25rem 0;
+        color: #1e293b;
+    }
+    
+    .feature-text p {
+        margin: 0;
+        color: #64748b;
+        font-size: 0.95rem;
+    }
+    
+    .comparison-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1.5rem 0;
+    }
+    
+    .comparison-table th,
+    .comparison-table td {
+        padding: 1rem;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .comparison-table th {
+        background: #f8fafc;
+        font-weight: 600;
+        color: #1e293b;
+    }
+    
+    .comparison-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .comparison-table .mode-name {
+        font-weight: 600;
+    }
+    
+    .comparison-table .rag-better {
+        color: #22c55e;
+        font-weight: 600;
+    }
+    
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .badge.normal {
+        background: #dbeafe;
+        color: #3b82f6;
+    }
+    
+    .badge.rag {
+        background: #dcfce7;
+        color: #22c55e;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="modes-container">
+    <div class="mode-card">
+        <div class="mode-header">
+            <div class="mode-icon normal-mode">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="mode-title">
+                <h2>普通AI模式 <span class="badge normal">基础版</span></h2>
+                <p>基于预训练模型的通用问答能力</p>
+            </div>
+        </div>
+        
+        <div class="mode-features">
+            <ul class="feature-list">
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>通用知识</h4>
+                        <p>基于模型训练时学习到的通用知识回答问题</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>快速响应</h4>
+                        <p>直接调用模型生成回答，响应速度快</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-sync"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>固定知识</h4>
+                        <p>知识截止到模型训练时间，无法动态更新</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>潜在不准确</h4>
+                        <p>可能产生模型幻觉，回答内容不一定准确</p>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="mode-card">
+        <div class="mode-header">
+            <div class="mode-icon rag-mode">
+                <i class="fas fa-cogs"></i>
+            </div>
+            <div class="mode-title">
+                <h2>RAG增强模式 <span class="badge rag">增强版</span></h2>
+                <p>基于检索增强生成技术的专业问答能力</p>
+            </div>
+        </div>
+        
+        <div class="mode-features">
+            <ul class="feature-list">
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-book-medical"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>专业知识</h4>
+                        <p>基于医学知识库提供专业、准确的回答</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-database"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>动态更新</h4>
+                        <p>可通过管理界面随时更新知识库内容</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>高准确性</h4>
+                        <p>基于真实医学资料，减少模型幻觉问题</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-tags"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>来源可追溯</h4>
+                        <p>回答基于具体文档片段，可追溯信息来源</p>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="mode-card">
+        <h3 style="margin-top: 0;">模式对比</h3>
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>特性</th>
+                    <th>普通AI模式</th>
+                    <th>RAG增强模式</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="mode-name">知识来源</td>
+                    <td>模型训练数据</td>
+                    <td class="rag-better">专业医学文档</td>
+                </tr>
+                <tr>
+                    <td class="mode-name">知识更新</td>
+                    <td>需要重新训练模型</td>
+                    <td class="rag-better">实时添加文档</td>
+                </tr>
+                <tr>
+                    <td class="mode-name">回答准确性</td>
+                    <td>一般</td>
+                    <td class="rag-better">高</td>
+                </tr>
+                <tr>
+                    <td class="mode-name">响应速度</td>
+                    <td>快</td>
+                    <td>中等</td>
+                </tr>
+                <tr>
+                    <td class="mode-name">信息溯源</td>
+                    <td>不支持</td>
+                    <td class="rag-better">支持</td>
+                </tr>
+                <tr>
+                    <td class="mode-name">适用场景</td>
+                    <td>通用咨询</td>
+                    <td class="rag-better">专业问答</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="mode-card">
+        <h3 style="margin-top: 0;">使用建议</h3>
+        <div class="mode-features">
+            <ul class="feature-list">
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>医疗专业人员</h4>
+                        <p>建议使用RAG增强模式，获取基于最新医学文献的准确信息</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>普通用户</h4>
+                        <p>可先使用普通模式获取基础信息，复杂问题切换到RAG模式</p>
+                    </div>
+                </li>
+                <li>
+                    <div class="feature-icon">
+                        <i class="fas fa-sync-alt"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>模式切换</h4>
+                        <p>在聊天界面可通过按钮随时切换两种模式</p>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

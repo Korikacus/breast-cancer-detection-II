@@ -1,0 +1,324 @@
+eyu{% extends "base.html" %}
+
+{% block title %}{{ get_translation('admin_dashboard') }} - {{ get_translation('prediction_analysis') }}{% endblock %}
+
+{% block content %}
+<style>
+    /* 添加新的样式以防止长文本导致的布局问题 */
+    .table-responsive .table td {
+        word-break: break-word; /* 允许长单词换行 */
+        max-width: 200px;
+    }
+
+    /* 图表容器样式，确保在不同语言环境下保持固定宽高比 */
+    .chart-container {
+        position: relative;
+        width: 100%;
+        height: 0;
+        padding-bottom: 50%; /* 2:1 的宽高比 */
+    }
+
+    .chart-container canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    /* 确保卡片在小屏幕上正确显示 */
+    @media (max-width: 768px) {
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        .table-responsive .table td {
+            max-width: 150px;
+            font-size: 0.875rem;
+        }
+
+        .chart-container {
+            padding-bottom: 70%; /* 在小屏幕上增加高度比例 */
+        }
+    }
+</style>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>{{ get_translation('prediction_analysis') }}</h1>
+        <div>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>{{ get_translation('back_to_dashboard') }}
+            </a>
+            <a href="{{ url_for('admin_history') }}" class="btn btn-primary">
+                <i class="fas fa-history me-2"></i>{{ get_translation('view_history') }}
+            </a>
+        </div>
+    </div>
+
+    <!-- 總體統計卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ get_translation('total_predictions') }}</h4>
+                            <h2 class="mb-0">{{ total_predictions }}</h2>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-chart-line fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ get_translation('benign_predictions') }}</h4>
+                            <h2 class="mb-0">{{ benign_count }}</h2>
+                            <small>{{ "%.1f"|format(benign_percentage) }}%</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-shield-alt fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ get_translation('malignant_predictions') }}</h4>
+                            <h2 class="mb-0">{{ malignant_count }}</h2>
+                            <small>{{ "%.1f"|format(malignant_percentage) }}%</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-exclamation-triangle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ get_translation('average_accuracy') }}</h4>
+                            <h2 class="mb-0">{{ "%.1f"|format(avg_accuracy) }}%</h2>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-percentage fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 詳細統計數據 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{{ get_translation('detailed_statistics') }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>{{ get_translation('highest_accuracy') }}</strong></td>
+                                    <td class="number-cell">{{ "%.2f"|format(max_accuracy) }}%</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>{{ get_translation('lowest_accuracy') }}</strong></td>
+                                    <td class="number-cell">{{ "%.2f"|format(min_accuracy) }}%</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>{{ get_translation('average_prediction_time') }}</strong></td>
+                                    <td class="number-cell">{{ "%.3f"|format(avg_prediction_time) }}s</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>{{ get_translation('longest_prediction_time') }}</strong></td>
+                                    <td class="number-cell">{{ "%.3f"|format(max_prediction_time) }}s</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>{{ get_translation('shortest_prediction_time') }}</strong></td>
+                                    <td class="number-cell">{{ "%.3f"|format(min_prediction_time) }}s</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{{ get_translation('user_activity_ranking') }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped user-ranking-table">
+                            <thead>
+                                <tr>
+                                    <th>{{ get_translation('rank') }}</th>
+                                    <th>{{ get_translation('username') }}</th>
+                                    <th>{{ get_translation('prediction_count') }}</th>
+                                    <th>{{ get_translation('avg_accuracy') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for i in range(top_users|length) %}
+                                <tr>
+                                    <td>{{ i + 1 }}</td>
+                                    <td>{{ top_users[i][0] }}</td>
+                                    <td class="number-cell">{{ top_users[i][1] }}</td>
+                                    <td class="number-cell">{{ "%.1f"|format(user_stats[top_users[i][0]]['avg_accuracy']) }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用戶詳細統計 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">{{ get_translation('user_detailed_statistics') }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped user-stats-table">
+                    <thead>
+                        <tr>
+                            <th>{{ get_translation('username') }}</th>
+                            <th>{{ get_translation('total_predictions') }}</th>
+                            <th>{{ get_translation('benign_predictions') }}</th>
+                            <th>{{ get_translation('malignant_predictions') }}</th>
+                            <th>{{ get_translation('benign_percentage') }}</th>
+                            <th>{{ get_translation('malignant_percentage') }}</th>
+                            <th>{{ get_translation('average_accuracy') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for username, stats in user_stats.items() %}
+                        <tr>
+                            <td>{{ username }}</td>
+                            <td class="number-cell">{{ stats.total }}</td>
+                            <td class="number-cell">{{ stats.benign }}</td>
+                            <td class="number-cell">{{ stats.malignant }}</td>
+                            <td class="number-cell">{{ "%.1f"|format(stats.benign / stats.total * 100) }}%</td>
+                            <td class="number-cell">{{ "%.1f"|format(stats.malignant / stats.total * 100) }}%</td>
+                            <td class="number-cell">{{ "%.1f"|format(stats.avg_accuracy) }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 圖表區域 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{{ get_translation('prediction_distribution') }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="predictionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{{ get_translation('daily_predictions') }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 預測結果分佈圖
+    const predictionCtx = document.getElementById('predictionChart').getContext('2d');
+    new Chart(predictionCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['{{ get_translation("benign") }}', '{{ get_translation("malignant") }}'],
+            datasets: [{
+                data: [{{ benign_count }}, {{ malignant_count }}],
+                backgroundColor: ['#28a745', '#dc3545'],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // 每日預測數量圖
+    const dailyCtx = document.getElementById('dailyChart').getContext('2d');
+    new Chart(dailyCtx, {
+        type: 'line',
+        data: {
+            labels: {{ daily_dates | tojson }},
+            datasets: [{
+                label: '{{ get_translation("daily_predictions") }}',
+                data: {{ daily_counts | tojson }},
+                borderColor: '#007bff',
+                backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                borderWidth: 2,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

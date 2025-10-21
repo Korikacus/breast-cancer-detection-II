@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+
+{% block title %}{{ get_translation('admin_dashboard') }} - {{ get_translation('prediction_history') }}{% endblock %}
+
+{% block content %}
+<style>
+    /* 添加样式以防止长文本导致的布局问题 */
+    .table-responsive .table td {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 200px;
+    }
+    
+    /* 报告ID列特殊处理 */
+    .records-table td:nth-child(3) {
+        max-width: 150px;
+    }
+    
+    /* 预测结果列特殊处理 */
+    .records-table td:nth-child(4) {
+        max-width: 120px;
+    }
+    
+    /* 时间列特殊处理 */
+    .records-table td:nth-child(6),
+    .records-table td:nth-child(7) {
+        max-width: 150px;
+    }
+    
+    /* 确保操作列保持紧凑 */
+    .table-responsive .table .actions-cell {
+        width: 1%;
+        white-space: nowrap;
+    }
+    
+    /* 确保搜索过滤区域在小屏幕上正确显示 */
+    @media (max-width: 768px) {
+        .filter-row .col-md-4,
+        .filter-row .col-md-3,
+        .filter-row .col-md-2 {
+            margin-bottom: 10px;
+        }
+        
+        .table-responsive .table td {
+            max-width: 120px;
+            font-size: 0.875rem;
+        }
+    }
+    
+    /* 模态框中的内容 */
+    .modal-content .row div {
+        word-wrap: break-word;
+    }
+</style>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>{{ get_translation('prediction_history') }}</h1>
+        <div>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>{{ get_translation('back_to_dashboard') }}
+            </a>
+            <a href="{{ url_for('admin_analysis') }}" class="btn btn-primary">
+                <i class="fas fa-chart-bar me-2"></i>{{ get_translation('view_analysis') }}
+            </a>
+        </div>
+    </div>
+
+    <!-- 搜索和過濾功能 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row filter-row">
+                <div class="col-md-4">
+                    <input type="text" id="searchInput" class="form-control" placeholder="{{ get_translation('search_placeholder') }}">
+                </div>
+                <div class="col-md-3">
+                    <select id="resultFilter" class="form-control">
+                        <option value="">{{ get_translation('all') }}</option>
+                        <option value="Benign">{{ get_translation('benign') }}</option>
+                        <option value="Malignant">{{ get_translation('malignant') }}</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="userFilter" class="form-control">
+                        <option value="">{{ get_translation('all_users') }}</option>
+                        {% for username in users_list %}
+                            <option value="{{ username }}">{{ username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button id="clearFilters" class="btn btn-outline-secondary w-100">
+                        {{ get_translation('clear_filters') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 預測記錄表格 -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">{{ get_translation('all_prediction_records') }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover records-table" id="recordsTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>{{ get_translation('user_id') }}</th>
+                            <th>{{ get_translation('username') }}</th>
+                            <th>{{ get_translation('report_id') }}</th>
+                            <th>{{ get_translation('prediction_result') }}</th>
+                            <th>{{ get_translation('accuracy') }}</th>
+                            <th>{{ get_translation('prediction_time') }}</th>
+                            <th>{{ get_translation('created_at') }}</th>
+                            <th class="actions-cell">{{ get_translation('actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                        <tr>
+                            <td>{{ record.user_id }}</td>
+                            <td>{{ record.username }}</td>
+                            <td>{{ record.report_id }}</td>
+                            <td>
+                                <span class="badge {% if record.prediction_result == 'Benign' %}bg-success{% else %}bg-danger{% endif %}">
+                                    {{ record.prediction_result }}
+                                </span>
+                            </td>
+                            <td class="number-cell">{{ "%.2f"|format(record.accuracy * 100) }}%</td>
+                            <td class="number-cell">{{ "%.3f"|format(record.prediction_time) }}s</td>
+                            <td>{{ record.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td class="actions-cell">
+                                <button class="btn btn-info btn-sm" onclick="viewDetails('{{ record.id }}')" title="{{ get_translation('view_details') }}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <form action="{{ url_for('delete_prediction', prediction_id=record.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-danger btn-sm"
+                                            onclick="return confirm('{{ get_translation('delete_prediction_confirm') }}')"
+                                            title="{{ get_translation('delete') }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分頁導航 -->
+            {% if total_pages > 1 %}
+            <nav aria-label="{{ get_translation('page_navigation') }}">
+                <ul class="pagination justify-content-center">
+                    {% if page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin_history', page=page-1) }}">{{ get_translation('previous') }}</a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for p in range(1, total_pages + 1) %}
+                    <li class="page-item {% if p == page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('admin_history', page=p) }}">{{ p }}</a>
+                    </li>
+                    {% endfor %}
+                    
+                    {% if page < total_pages %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin_history', page=page+1) }}">{{ get_translation('next') }}</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 詳細信息模態框 -->
+<div class="modal fade" id="detailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ get_translation('prediction_details') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="detailsContent">
+                <!-- 詳細信息將在這裡動態加載 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ get_translation('close') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const resultFilter = document.getElementById('resultFilter');
+    const userFilter = document.getElementById('userFilter');
+    const clearFilters = document.getElementById('clearFilters');
+    const table = document.getElementById('recordsTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+
+    // 搜索功能
+    function filterTable() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const resultValue = resultFilter.value;
+        const userValue = userFilter.value;
+
+        for (let row of rows) {
+            const cells = row.getElementsByTagName('td');
+            const username = cells[1].textContent.toLowerCase();
+            const reportId = cells[2].textContent.toLowerCase();
+            const result = cells[3].textContent.trim();
+            const accuracy = cells[4].textContent.toLowerCase();
+
+            const matchesSearch = username.includes(searchTerm) || 
+                                reportId.includes(searchTerm) || 
+                                accuracy.includes(searchTerm);
+            const matchesResult = !resultValue || result === resultValue;
+            const matchesUser = !userValue || cells[1].textContent === userValue;
+
+            row.style.display = matchesSearch && matchesResult && matchesUser ? '' : 'none';
+        }
+    }
+
+    searchInput.addEventListener('input', filterTable);
+    resultFilter.addEventListener('change', filterTable);
+    userFilter.addEventListener('change', filterTable);
+
+    // 清除過濾器
+    clearFilters.addEventListener('click', function() {
+        searchInput.value = '';
+        resultFilter.value = '';
+        userFilter.value = '';
+        filterTable();
+    });
+});
+
+// 查看詳細信息
+function viewDetails(recordId) {
+    fetch(`/prediction_details/${recordId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                alert(data.error);
+                return;
+            }
+            
+            const content = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>{{ get_translation('report_id') }}:</strong> ${data.report_id}</p>
+                        <p><strong>{{ get_translation('prediction_result') }}:</strong> ${data.prediction_result}</p>
+                        <p><strong>{{ get_translation('accuracy') }}:</strong> ${(data.accuracy * 100).toFixed(2)}%</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>{{ get_translation('prediction_time') }}:</strong> ${data.prediction_time.toFixed(3)}s</p>
+                        <p><strong>{{ get_translation('created_at') }}:</strong> ${data.created_at}</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('detailsContent').innerHTML = content;
+            new bootstrap.Modal(document.getElementById('detailsModal')).show();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('{{ get_translation("sorry_error") }}');
+        });
+}
+</script>
+{% endblock %}

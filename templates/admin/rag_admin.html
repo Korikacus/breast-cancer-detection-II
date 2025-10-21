@@ -1,0 +1,386 @@
+{% extends "admin/dashboard.html" %}
+
+{% block extra_css %}
+<style>
+    .rag-container {
+        padding: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .rag-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .rag-content {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    @media (max-width: 768px) {
+        .rag-content {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    .form-section, .preview-section {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        padding: 1.5rem;
+        border: 1px solid #e2e8f0;
+    }
+    
+    .section-title {
+        margin-top: 0;
+        color: #1e293b;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: #334155;
+    }
+    
+    .form-group input,
+    .form-group textarea {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+    }
+    
+    .form-group input:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .form-group textarea {
+        min-height: 200px;
+        resize: vertical;
+    }
+    
+    .btn {
+        padding: 0.75rem 1.5rem;
+        background: #3b82f6;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .btn:hover {
+        background: #2563eb;
+    }
+    
+    .preview-content {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 1rem;
+        min-height: 200px;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        font-family: monospace;
+    }
+    
+    .documents-section {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        padding: 1.5rem;
+        border: 1px solid #e2e8f0;
+        margin-top: 2rem;
+    }
+    
+    .document-list {
+        list-style-type: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .document-item {
+        padding: 1rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .document-item:last-child {
+        border-bottom: none;
+    }
+    
+    .document-info {
+        flex: 1;
+    }
+    
+    .document-id {
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0.25rem;
+    }
+    
+    .document-preview {
+        color: #64748b;
+        font-size: 0.9rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 300px;
+    }
+    
+    .document-actions {
+        margin-left: 1rem;
+    }
+    
+    .delete-btn {
+        padding: 0.5rem 1rem;
+        background: #ef4444;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .delete-btn:hover {
+        background: #dc2626;
+    }
+    
+    .message-area {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+    }
+    
+    .message {
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border-radius: 6px;
+        color: white;
+        font-weight: 500;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    
+    .message.success {
+        background: #22c55e;
+    }
+    
+    .message.error {
+        background: #ef4444;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rag-container">
+    <div class="rag-header">
+        <h1><i class="fas fa-book"></i> RAG文档管理</h1>
+        <p>管理用于增强AI问答的知识库文档</p>
+    </div>
+    
+    <div class="rag-content">
+        <div class="form-section">
+            <h2 class="section-title">添加新文档</h2>
+            <form id="document-form">
+                <input type="hidden" id="document-id" name="document-id">
+                <div class="form-group">
+                    <label for="document-text">文档内容</label>
+                    <textarea id="document-text" name="document-text" placeholder="请输入文档内容..."></textarea>
+                </div>
+                <button type="submit" class="btn">添加文档</button>
+            </form>
+        </div>
+        
+        <div class="preview-section">
+            <h2 class="section-title">内容预览</h2>
+            <div id="preview-content" class="preview-content">
+                输入文档内容以查看预览...
+            </div>
+        </div>
+    </div>
+    
+    <div class="documents-section">
+        <h2 class="section-title">现有文档</h2>
+        <ul id="document-list" class="document-list">
+            <li class="document-item">
+                <div class="document-info">
+                    <div class="document-id">加载中...</div>
+                    <div class="document-preview">正在加载文档列表...</div>
+                </div>
+            </li>
+        </ul>
+    </div>
+    
+    <div id="message-area" class="message-area"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 实时预览功能
+    document.getElementById('document-text').addEventListener('input', function() {
+        const preview = document.getElementById('preview-content');
+        preview.textContent = this.value || '输入文档内容以查看预览...';
+    });
+    
+    // 显示消息函数
+    function showMessage(text, type) {
+        const messageArea = document.getElementById('message-area');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${type}`;
+        messageDiv.textContent = text;
+        messageArea.appendChild(messageDiv);
+        
+        // 3秒后自动移除消息
+        setTimeout(() => {
+            messageDiv.remove();
+        }, 3000);
+    }
+    
+    // 表单提交处理
+    document.getElementById('document-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const docId = document.getElementById('document-id').value.trim();
+        const docText = document.getElementById('document-text').value.trim();
+        
+        if (!docId) {
+            showMessage('请填写文档ID', 'error');
+            return;
+        }
+        
+        if (!docText) {
+            showMessage('请填写文档内容', 'error');
+            return;
+        }
+        
+        // 发送请求到后端
+        fetch('{{ url_for("rag_admin_add_document") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                id: docId,
+                text: docText
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showMessage(data.message, 'success');
+                // 清空表单
+                document.getElementById('document-form').reset();
+                document.getElementById('preview-content').textContent = '输入文档内容以查看预览...';
+                // 重新加载文档列表
+                loadDocuments();
+            } else {
+                showMessage(data.error || '添加文档失败', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('添加文档时发生错误', 'error');
+        });
+    });
+    
+    // 删除文档
+    function deleteDocument(docId) {
+        if (!confirm('确定要删除这个文档吗？')) {
+            return;
+        }
+        
+        fetch('{{ url_for("rag_admin_delete_document") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ id: docId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showMessage(data.message, 'success');
+                // 重新加载文档列表
+                loadDocuments();
+            } else {
+                showMessage(data.error || '删除文档失败', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('删除文档时发生错误', 'error');
+        });
+    }
+    
+    // 加载文档列表
+    function loadDocuments() {
+        fetch('{{ url_for("rag_admin_get_documents") }}')
+        .then(response => response.json())
+        .then(data => {
+            const documentList = document.getElementById('document-list');
+            if (data.documents && data.documents.length > 0) {
+                documentList.innerHTML = '';
+                data.documents.forEach(doc => {
+                    const listItem = document.createElement('li');
+                    listItem.className = 'document-item';
+                    listItem.innerHTML = `
+                        <div class="document-info">
+                            <div class="document-id">${doc.id}</div>
+                            <div class="document-preview">${doc.text.substring(0, 100)}${doc.text.length > 100 ? '...' : ''}</div>
+                        </div>
+                        <div class="document-actions">
+                            <button class="delete-btn" onclick="deleteDocument('${doc.id}')">删除</button>
+                        </div>
+                    `;
+                    documentList.appendChild(listItem);
+                });
+            } else {
+                documentList.innerHTML = '<li class="document-item"><div class="document-info"><div class="document-id">暂无文档</div><div class="document-preview">还没有添加任何文档</div></div></li>';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('document-list').innerHTML = '<li class="document-item"><div class="document-info"><div class="document-id">加载失败</div><div class="document-preview">加载文档列表时发生错误</div></div></li>';
+        });
+    }
+    
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDocuments();
+    });
+</script>
+{% endblock %}

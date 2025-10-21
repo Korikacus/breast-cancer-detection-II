@@ -1,0 +1,691 @@
+{% extends "base.html" %}
+
+{% block title %}{{ get_translation('prediction_result') }} - {{ get_translation('breast_cancer_detection') }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-container {
+        padding: 2rem 0;
+        min-height: calc(100vh - 200px);
+    }
+    
+    .result-header {
+        text-align: center;
+        margin-bottom: 3rem;
+        padding: 3rem 2rem;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+        border-radius: 24px;
+        border: 2px solid rgba(102, 126, 234, 0.2);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .result-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: radial-gradient(circle at 30% 20%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+                    radial-gradient(circle at 70% 80%, rgba(118, 75, 162, 0.1) 0%, transparent 50%);
+        z-index: 0;
+    }
+    
+    .result-header > * {
+        position: relative;
+        z-index: 1;
+    }
+    
+    .result-header h2 {
+        color: var(--text-primary);
+        font-weight: 800;
+        margin-bottom: 1.5rem;
+        font-size: 3rem;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color), var(--accent-color));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        animation: fadeInUp 1s ease-out;
+    }
+    
+    .result-header p {
+        color: var(--text-secondary);
+        font-size: 1.2rem;
+        margin: 0;
+        font-weight: 500;
+        line-height: 1.8;
+    }
+    
+    .result-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(25px);
+        border-radius: 28px;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        padding: 3rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        position: relative;
+        overflow: hidden;
+        animation: slideInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .result-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color), var(--accent-color));
+    }
+    
+    .result-card h3 {
+        color: var(--text-primary);
+        font-weight: 800;
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 3px solid var(--border-color);
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .result-card h3 i {
+        color: var(--primary-color);
+        font-size: 2rem;
+    }
+    
+    .prediction-result {
+        text-align: center;
+        padding: 4rem 3rem;
+        border-radius: 24px;
+        margin-bottom: 3rem;
+        position: relative;
+        overflow: hidden;
+        animation: slideInUp 1s ease-out;
+    }
+    
+    .prediction-result::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+        z-index: 1;
+    }
+    
+    .prediction-result > * {
+        position: relative;
+        z-index: 2;
+    }
+    
+    .result-malignant {
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(220, 38, 38, 0.1));
+        border: 3px solid var(--danger-color);
+        box-shadow: 0 15px 40px rgba(239, 68, 68, 0.2);
+    }
+    
+    .result-benign {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+        border: 3px solid var(--success-color);
+        box-shadow: 0 15px 40px rgba(16, 185, 129, 0.2);
+    }
+    
+    .result-icon {
+        font-size: 5rem;
+        margin-bottom: 2rem;
+        animation: bounceIn 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+    
+    .result-malignant .result-icon {
+        color: var(--danger-color);
+    }
+    
+    .result-benign .result-icon {
+        color: var(--success-color);
+    }
+    
+    .result-label {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 1.5rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+    
+    .result-malignant .result-label {
+        color: var(--danger-color);
+    }
+    
+    .result-benign .result-label {
+        color: var(--success-color);
+    }
+    
+    .result-description {
+        font-size: 1.2rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+        line-height: 1.6;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    
+    .accuracy-container {
+        margin: 3rem 0;
+        padding: 2rem;
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 20px;
+        border: 2px solid var(--border-color);
+        box-shadow: var(--shadow-lg);
+    }
+    
+    .accuracy-text {
+        font-size: 1.4rem;
+        color: var(--text-primary);
+        margin-bottom: 1.5rem;
+        font-weight: 700;
+        text-align: center;
+    }
+    
+    .accuracy-bar {
+        height: 16px;
+        background: var(--border-color);
+        border-radius: 8px;
+        margin: 1.5rem 0;
+        overflow: hidden;
+        position: relative;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .accuracy-fill {
+        height: 100%;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        border-radius: 8px;
+        transition: width 3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .accuracy-fill::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+        animation: shimmer 2s infinite;
+    }
+    
+    .accuracy-percentage {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--primary-color);
+        margin-top: 1rem;
+        text-align: center;
+        animation: fadeInUp 0.8s ease-out 1s both;
+    }
+    
+    .result-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-top: 3rem;
+    }
+    
+    .detail-card {
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 20px;
+        padding: 2rem;
+        border: 2px solid var(--border-color);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .detail-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        transform: scaleX(0);
+        transition: transform 0.4s ease;
+    }
+    
+    .detail-card:hover::before {
+        transform: scaleX(1);
+    }
+    
+    .detail-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-xl);
+        border-color: var(--primary-color);
+    }
+    
+    .detail-card h4 {
+        color: var(--text-primary);
+        font-weight: 700;
+        margin-bottom: 1rem;
+        font-size: 1.3rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .detail-card h4 i {
+        color: var(--primary-color);
+        font-size: 1.5rem;
+    }
+    
+    .detail-card p {
+        color: var(--text-secondary);
+        margin: 0;
+        line-height: 1.6;
+        font-weight: 500;
+    }
+    
+    .recommendations {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+        border-radius: 20px;
+        padding: 2.5rem;
+        border: 2px solid rgba(102, 126, 234, 0.1);
+        margin-top: 2rem;
+    }
+    
+    .recommendations h4 {
+        color: var(--text-primary);
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 1.5rem;
+    }
+    
+    .recommendations h4 i {
+        color: var(--primary-color);
+    }
+    
+    .recommendation-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .recommendation-list li {
+        padding: 1rem 0;
+        border-bottom: 1px solid rgba(102, 126, 234, 0.1);
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .recommendation-list li:last-child {
+        border-bottom: none;
+    }
+    
+    .recommendation-list li:hover {
+        background: rgba(102, 126, 234, 0.05);
+        border-radius: 12px;
+        padding-left: 1rem;
+        padding-right: 1rem;
+        margin-left: -1rem;
+        margin-right: -1rem;
+    }
+    
+    .recommendation-list li i {
+        color: var(--primary-color);
+        font-size: 1.2rem;
+        margin-top: 0.25rem;
+        flex-shrink: 0;
+    }
+    
+    .recommendation-list li span {
+        color: var(--text-primary);
+        font-weight: 500;
+        line-height: 1.6;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 1.5rem;
+        justify-content: center;
+        margin-top: 3rem;
+        flex-wrap: wrap;
+    }
+    
+    .btn-action {
+        padding: 1rem 2.5rem;
+        border-radius: 16px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+        letter-spacing: 0.5px;
+    }
+    
+    .btn-action::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+        transition: left 0.8s ease;
+    }
+    
+    .btn-action:hover::before {
+        left: 100%;
+    }
+    
+    .btn-action:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    /* 打印樣式 */
+    @media print {
+        .navbar, .action-buttons, .chat-assistant {
+            display: none !important;
+        }
+        
+        .result-container {
+            padding: 0;
+        }
+        
+        .result-card {
+            box-shadow: none;
+            border: 2px solid #000;
+        }
+        
+        .prediction-result {
+            border: 3px solid #000;
+        }
+    }
+    
+    /* 動畫效果 */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(60px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @keyframes bounceIn {
+        0% {
+            opacity: 0;
+            transform: scale(0.3);
+        }
+        50% {
+            opacity: 1;
+            transform: scale(1.05);
+        }
+        70% {
+            transform: scale(0.9);
+        }
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    
+    @keyframes shimmer {
+        0% {
+            left: -100%;
+        }
+        100% {
+            left: 100%;
+        }
+    }
+    
+    /* 響應式設計 */
+    @media (max-width: 768px) {
+        .result-header {
+            padding: 2rem 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .result-header h2 {
+            font-size: 2rem;
+        }
+        
+        .result-header p {
+            font-size: 1rem;
+        }
+        
+        .result-card {
+            padding: 2rem 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .prediction-result {
+            padding: 3rem 2rem;
+        }
+        
+        .result-icon {
+            font-size: 4rem;
+        }
+        
+        .result-label {
+            font-size: 2rem;
+        }
+        
+        .result-details {
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+        
+        .action-buttons {
+            flex-direction: column;
+        align-items: center;
+        }
+        
+        .btn-action {
+            width: 100%;
+            max-width: 300px;
+    }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-container">
+    <div class="result-header">
+        <h2>{{ get_translation('prediction_result') }}</h2>
+        <p>{{ get_translation('analysis_complete') }}</p>
+        </div>
+
+    <div class="result-card">
+        <h3>
+            <i class="fas fa-chart-line"></i>
+            {{ get_translation('prediction_result') }}
+        </h3>
+        
+        <div class="prediction-result {% if prediction == 'Malignant' %}result-malignant{% else %}result-benign{% endif %}">
+            <div class="result-icon">
+                {% if prediction == 'Malignant' %}
+                    <i class="fas fa-exclamation-triangle"></i>
+                {% else %}
+                    <i class="fas fa-check-circle"></i>
+                {% endif %}
+        </div>
+
+                        <div class="result-label">
+                {% if prediction == 'Malignant' %}
+                    {{ get_translation('malignant_tumor') }}
+                            {% else %}
+                    {{ get_translation('benign_tumor') }}
+                            {% endif %}
+                        </div>
+            
+            <div class="result-description">
+                {% if prediction == 'Malignant' %}
+                    {{ get_translation('malignant_description') }}
+                {% else %}
+                    {{ get_translation('benign_description') }}
+                {% endif %}
+                        </div>
+                    </div>
+
+        <div class="accuracy-container">
+            <div class="accuracy-text">{{ get_translation('model_accuracy') }}</div>
+            <div class="accuracy-bar">
+                <div class="accuracy-fill" style="width: {{ accuracy }}%"></div>
+                        </div>
+            <div class="accuracy-percentage">{{ accuracy }}%</div>
+                    </div>
+
+                    <div class="result-details">
+            <div class="detail-card">
+                <h4><i class="fas fa-info-circle"></i>{{ get_translation('result_explanation') }}</h4>
+                <p>{{ get_translation('result_disclaimer') }}</p>
+                        </div>
+            
+            <div class="detail-card">
+                <h4><i class="fas fa-clock"></i>{{ get_translation('analysis_time') }}</h4>
+                <p>{{ get_translation('completion_time') }}：{{ timestamp }}</p>
+                        </div>
+            
+            <div class="detail-card">
+                <h4><i class="fas fa-database"></i>{{ get_translation('data_source') }}</h4>
+                <p>{{ get_translation('wisconsin_dataset') }}</p>
+                        </div>
+                    </div>
+
+        {% if prediction == 'Malignant' %}
+        <div class="recommendations">
+            <h4>
+                <i class="fas fa-stethoscope"></i>
+                {{ get_translation('professional_advice') }}
+            </h4>
+            <ul class="recommendation-list">
+                <li>
+                    <i class="fas fa-arrow-right"></i>
+                    <span>{{ get_translation('advice_1') }}</span>
+                </li>
+                <li>
+                    <i class="fas fa-arrow-right"></i>
+                    <span>{{ get_translation('advice_2') }}</span>
+                </li>
+                <li>
+                    <i class="fas fa-arrow-right"></i>
+                    <span>{{ get_translation('advice_3') }}</span>
+                </li>
+                <li>
+                    <i class="fas fa-arrow-right"></i>
+                    <span>{{ get_translation('advice_4') }}</span>
+                </li>
+                <li>
+                    <i class="fas fa-arrow-right"></i>
+                    <span>{{ get_translation('advice_5') }}</span>
+                </li>
+                        </ul>
+        </div>
+                        {% else %}
+        <div class="recommendations">
+            <h4>
+                <i class="fas fa-heart"></i>
+                {{ get_translation('health_advice') }}
+            </h4>
+            <ul class="recommendation-list">
+                <li>
+                    <i class="fas fa-arrow-right"></i>
+                    <span>{{ get_translation('health_advice_1') }}</span>
+                </li>
+                <li>
+                    <i class="fas fa-arrow-right"></i>
+                    <span>{{ get_translation('health_advice_2') }}</span>
+                </li>
+                <li>
+                    <i class="fas fa-arrow-right"></i>
+                    <span>{{ get_translation('health_advice_3') }}</span>
+                </li>
+                <li>
+                    <i class="fas fa-arrow-right"></i>
+                    <span>{{ get_translation('health_advice_4') }}</span>
+                </li>
+                        </ul>
+        </div>
+                        {% endif %}
+        
+        <div class="action-buttons">
+            <button class="btn btn-primary btn-action" onclick="window.print()">
+                <i class="fas fa-print me-2"></i>
+                {{ get_translation('print_result') }}
+            </button>
+            <a href="{{ url_for('predict_page') }}" class="btn btn-info btn-action">
+                <i class="fas fa-redo me-2"></i>
+                {{ get_translation('predict_again') }}
+            </a>
+            <a href="{{ url_for('prediction_history') }}" class="btn btn-success btn-action">
+                <i class="fas fa-history me-2"></i>
+                {{ get_translation('view_history') }}
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 準確率條動畫
+    const accuracyFill = document.querySelector('.accuracy-fill');
+    const accuracyPercentage = document.querySelector('.accuracy-percentage');
+    
+    setTimeout(() => {
+        accuracyFill.style.width = accuracyFill.style.width;
+        accuracyPercentage.style.opacity = '1';
+        accuracyPercentage.style.transform = 'translateY(0)';
+    }, 500);
+
+    // 卡片動畫
+    const cards = document.querySelectorAll('.detail-card, .recommendations');
+    cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(30px)';
+        setTimeout(() => {
+            card.style.transition = 'all 0.8s cubic-bezier(0.4, 0, 0.2, 1)';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, 1000 + index * 200);
+    });
+    
+    // 按鈕動畫
+    const buttons = document.querySelectorAll('.btn-action');
+    buttons.forEach((button, index) => {
+        button.style.opacity = '0';
+        button.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+            button.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+            button.style.opacity = '1';
+            button.style.transform = 'translateY(0)';
+        }, 1500 + index * 150);
+    });
+});
+</script>
+{% endblock %}
